@@ -8,12 +8,6 @@ gsap.registerPlugin(ScrollTrigger)
 
 const teamMembers = [
   {
-    name: "Arslen salhi",
-    nameImage: "/arslenname.png",
-    role: "ai developer",
-    image: "/arslen.jpg",
-  },
-  {
     name: "Med Ali ladhibi",
     nameImage: "/daliname.png",
     role: "web developer",
@@ -78,7 +72,10 @@ export function TeamSection() {
       </div>
 
       {/* Team grid */}
-      <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-12 md:gap-16">
+      <div
+        ref={gridRef}
+        className="grid grid-cols-1 sm:grid-cols-2 gap-12 md:gap-16 lg:gap-24 max-w-4xl mx-auto"
+      >
         {teamMembers.map((member, index) => (
           <article key={index} className="team-member group">
             {/* Image container */}

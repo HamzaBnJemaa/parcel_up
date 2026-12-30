@@ -3,63 +3,60 @@
 import { useRef, useEffect, useState } from "react"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
-import { Mail, Phone, MapPin, Send, Sparkles } from "lucide-react"
+import { Check } from "lucide-react"
+import { ScrambleTextOnHover } from "@/components/scramble-text"
+import { BitmapChevron } from "@/components/bitmap-chevron"
 
 gsap.registerPlugin(ScrollTrigger)
 
 export function ContactSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const headerRef = useRef<HTMLDivElement>(null)
-  const contentRef = useRef<HTMLDivElement>(null)
+  const formPanelRef = useRef<HTMLDivElement>(null)
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    message: ""
+    message: "",
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSubmitted, setIsSubmitted] = useState(false)
 
   useEffect(() => {
-    if (!sectionRef.current || !headerRef.current || !contentRef.current) return
+    if (!sectionRef.current || !headerRef.current || !formPanelRef.current) return
 
     const ctx = gsap.context(() => {
-      // Header animation
-      gsap.from(".header-element", {
-        x: -60,
-        opacity: 0,
-        duration: 1.2,
-        ease: "power3.out",
-        stagger: 0.3,
-      })
-
-      // Content animation
-      if (contentRef.current && contentRef.current.children) {
-        gsap.from(contentRef.current.children, {
-          y: 50,
-          opacity: 0,
+      gsap.fromTo(
+        headerRef.current,
+        { x: -60, opacity: 0 },
+        {
+          x: 0,
+          opacity: 1,
           duration: 1,
           ease: "power3.out",
-          stagger: 0.2,
-          delay: 0.3,
-        })
-      }
+          scrollTrigger: {
+            trigger: headerRef.current,
+            start: "top 85%",
+            toggleActions: "play none none reverse",
+          },
+        },
+      )
 
-      // Floating elements animation
-      gsap.to(".floating-element", {
-        y: -20,
-        duration: 3.5,
-        ease: "power1.inOut",
-        repeat: -1,
-        yoyo: true,
-      })
-
-      // Background elements fade in
-      gsap.from(".bg-element", {
-        opacity: 0,
-        scale: 0.8,
-        duration: 1.5,
-        ease: "power2.out",
-        delay: 0.5,
-      })
+      gsap.fromTo(
+        formPanelRef.current,
+        { y: 40, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.9,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: formPanelRef.current,
+            start: "top 85%",
+            toggleActions: "play none none reverse",
+          },
+        },
+      )
     }, sectionRef)
 
     return () => ctx.revert()
@@ -68,257 +65,174 @@ export function ContactSection() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
-    
-    // Simulate form submission
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
-    // Success animation
-    gsap.fromTo(
-      ".success-message",
-      { scale: 0, opacity: 0 },
-      { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.7)" }
-    )
-    
-    // Reset form
+
+    await new Promise((resolve) => setTimeout(resolve, 800))
+
     setFormData({ name: "", email: "", message: "" })
     setIsSubmitting(false)
-    
-    // Hide success message after 3 seconds
+    setIsSubmitted(true)
+
     setTimeout(() => {
-      gsap.to(".success-message", {
-        opacity: 0,
-        scale: 0,
-        duration: 0.3,
-      })
-    }, 3000)
+      setIsSubmitted(false)
+    }, 5000)
   }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     }))
   }
 
   return (
-    <section 
-      ref={sectionRef} 
-      id="contact" 
-      className="relative min-h-screen flex flex-col justify-center py-12 px-6 md:px-24 lg:px-32 overflow-hidden"
-      style={{ height: '100vh', maxHeight: '100vh' }}
+    <section
+      ref={sectionRef}
+      id="contact"
+      className="relative py-32 pl-6 md:pl-28 pr-6 md:pr-12"
     >
-      {/* Background decorative elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-accent/5 rounded-full blur-3xl bg-element" />
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-accent/3 rounded-full blur-3xl bg-element" />
-        
-        {/* Grid pattern */}
-        <div className="absolute inset-0 opacity-[0.02] bg-[linear-gradient(90deg,_#000_1px,_transparent_1px),_linear-gradient(180deg,_#000_1px,_transparent_1px)] bg-[size:40px_40px]" />
-      </div>
-
-      {/* Floating decorative elements */}
-      <div className="absolute top-20 right-20 w-4 h-4 bg-accent/30 rounded-full floating-element" />
-      <div className="absolute bottom-32 left-10 w-6 h-6 border border-accent/20 rounded-full floating-element" />
-      <div className="absolute top-40 left-1/4 w-3 h-3 bg-accent/20 rounded-full floating-element" />
-
       {/* Section header */}
-      <div ref={headerRef} className="mb-16 md:mb-20">
-        <div className="header-element flex items-center gap-3 mb-3">
-          <Sparkles className="w-5 h-5 text-accent" />
-          <span className="font-mono text-sm uppercase tracking-[0.4em] text-accent">05 / CONTACT</span>
+      <div
+        ref={headerRef}
+        className="mb-16 flex flex-col md:flex-row md:items-end md:justify-between gap-6"
+      >
+        <div>
+          <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
+            05 / Contact
+          </span>
+          <h2 className="mt-4 font-[var(--font-bebas)] text-5xl md:text-7xl tracking-tight">
+            GET IN TOUCH
+          </h2>
         </div>
-        <h1 className="font-[var(--font-bebas)] text-6xl md:text-8xl lg:text-9xl tracking-tight header-element leading-[0.85]">
-          GET IN TOUCH
-        </h1>
-        <div className="header-element mt-6">
-          <div className="h-1 w-24 bg-accent" />
-          <p className="font-mono text-lg text-muted-foreground mt-4 max-w-2xl">
-            Ready to bring your vision to life? Let's create something extraordinary together.
-          </p>
-        </div>
+        <p className="max-w-xs font-mono text-xs text-muted-foreground md:text-right leading-relaxed">
+          Ready to bring your vision to life? Let&apos;s create something extraordinary together.
+        </p>
       </div>
 
-      {/* Contact content - Better spaced layout */}
-      <div ref={contentRef} className="grid md:grid-cols-2 gap-12 lg:gap-20 max-w-7xl w-full flex-grow">
-        {/* Left column - Contact info */}
-        <div className="space-y-12">
-          <div className="group transition-all duration-500 hover:translate-x-2">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="p-3 bg-accent/10 rounded-xl group-hover:bg-accent/20 transition-colors duration-300">
-                <Mail className="w-6 h-6 text-accent" />
-              </div>
-              <div>
-                <h3 className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">EMAIL US</h3>
-                <a
-                  href="mailto:parcelup@gmail.com"
-                  className="font-[var(--font-bebas)] text-4xl md:text-5xl tracking-tight hover:text-accent transition-colors duration-300 block mt-2"
-                >
-                  parcelup@gmail.com
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div className="group transition-all duration-500 hover:translate-x-2">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="p-3 bg-accent/10 rounded-xl group-hover:bg-accent/20 transition-colors duration-300">
-                <Phone className="w-6 h-6 text-accent" />
-              </div>
-              <div>
-                <h3 className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">CALL US</h3>
-                <a
-                  href="tel:+1234567890"
-                  className="font-[var(--font-bebas)] text-4xl md:text-5xl tracking-tight hover:text-accent transition-colors duration-300 block mt-2"
-                >
-                  +1 (234) 567-890
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div className="group transition-all duration-500 hover:translate-x-2">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="p-3 bg-accent/10 rounded-xl group-hover:bg-accent/20 transition-colors duration-300">
-                <MapPin className="w-6 h-6 text-accent" />
-              </div>
-              <div>
-                <h3 className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">VISIT US</h3>
-                <p className="font-mono text-base leading-relaxed mt-2 text-accent/80">
-                  123 Design Street<br />
-                  Studio 45B<br />
-                  San Francisco, CA 94102
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Info box */}
-          <div className="mt-8 p-6 bg-background/50 border border-muted-foreground/10 rounded-2xl backdrop-blur-sm">
-            <h4 className="font-mono text-sm uppercase tracking-[0.2em] text-muted-foreground mb-3">QUICK RESPONSE</h4>
-            <p className="font-mono text-base leading-relaxed">
-              We respond within <span className="text-accent font-semibold">24 hours</span> on business days. 
-              For urgent matters, please call directly.
-            </p>
-          </div>
+      {/* Editorial message form panel */}
+      <div
+        ref={formPanelRef}
+        className="relative max-w-4xl mx-auto bg-card border border-border/50 p-8 md:p-12"
+      >
+        {/* Corner accent brackets matching WorkCard */}
+        <div className="absolute top-0 right-0 w-10 h-10 pointer-events-none">
+          <div className="absolute top-0 right-0 w-full h-px bg-accent/70" />
+          <div className="absolute top-0 right-0 w-px h-full bg-accent/70" />
         </div>
 
-        {/* Right column - Contact form */}
-        <div className="space-y-8">
-          <div>
-            <h2 className="font-[var(--font-bebas)] text-5xl md:text-6xl tracking-tight mb-6">SEND MESSAGE</h2>
-            <p className="font-mono text-lg text-muted-foreground leading-relaxed mb-8 max-w-lg">
-              Tell us about your project, your vision, or just say hello. We're excited to hear from you and 
-              discuss how we can work together.
-            </p>
-          </div>
+        <div className="flex items-baseline justify-between mb-6">
+          <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+            Direct Inquiry
+          </span>
+          <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground/40">
+            Form 05
+          </span>
+        </div>
 
-          <form onSubmit={handleSubmit} className="space-y-8">
+        <h3 className="font-[var(--font-bebas)] text-4xl md:text-5xl tracking-tight">
+          SEND MESSAGE
+        </h3>
+        <div className="w-12 h-px bg-accent/60 mt-4 mb-6" />
+        <p className="font-mono text-xs text-muted-foreground leading-relaxed mb-10 max-w-lg">
+          Tell us about your project, your vision, or just say hello. We&apos;re excited to hear
+          from you and discuss how we can work together.
+        </p>
+
+        <form onSubmit={handleSubmit} className="space-y-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
             <div className="group">
-              <label htmlFor="name" className="font-mono text-sm uppercase tracking-[0.2em] text-muted-foreground block mb-4">
-                YOUR NAME
+              <label
+                htmlFor="contact-section-name"
+                className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground group-focus-within:text-accent transition-colors duration-200 block mb-3"
+              >
+                Your Name
               </label>
               <input
                 type="text"
-                id="name"
+                id="contact-section-name"
                 name="name"
                 value={formData.name}
                 onChange={handleInputChange}
                 required
-                className="w-full px-0 py-4 bg-transparent border-0 border-b-2 border-muted-foreground/20 focus:border-accent focus:outline-none font-mono text-xl transition-all duration-300 placeholder:text-muted-foreground/40 text-accent"
+                className="w-full px-0 py-3 bg-transparent border-0 border-b border-border focus:border-accent focus:outline-none rounded-none font-mono text-xs text-foreground placeholder:text-muted-foreground/40 transition-colors duration-300"
                 placeholder="John Doe"
               />
             </div>
 
             <div className="group">
-              <label htmlFor="email" className="font-mono text-sm uppercase tracking-[0.2em] text-muted-foreground block mb-4">
-                EMAIL ADDRESS
+              <label
+                htmlFor="contact-section-email"
+                className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground group-focus-within:text-accent transition-colors duration-200 block mb-3"
+              >
+                Email Address
               </label>
               <input
                 type="email"
-                id="email"
+                id="contact-section-email"
                 name="email"
                 value={formData.email}
                 onChange={handleInputChange}
                 required
-                className="w-full px-0 py-4 bg-transparent border-0 border-b-2 border-muted-foreground/20 focus:border-accent focus:outline-none font-mono text-xl transition-all duration-300 placeholder:text-muted-foreground/40 text-accent"
+                className="w-full px-0 py-3 bg-transparent border-0 border-b border-border focus:border-accent focus:outline-none rounded-none font-mono text-xs text-foreground placeholder:text-muted-foreground/40 transition-colors duration-300"
                 placeholder="john@example.com"
               />
             </div>
+          </div>
 
-            <div className="group">
-              <label htmlFor="message" className="font-mono text-sm uppercase tracking-[0.2em] text-muted-foreground block mb-4">
-                YOUR MESSAGE
-              </label>
-              <textarea
-                id="message"
-                name="message"
-                value={formData.message}
-                onChange={handleInputChange}
-                required
-                rows={4}
-                className="w-full px-0 py-4 bg-transparent border-0 border-b-2 border-muted-foreground/20 focus:border-accent focus:outline-none font-mono text-xl transition-all duration-300 resize-none placeholder:text-muted-foreground/40 text-accent"
-                placeholder="Tell us about your project..."
-              />
-            </div>
+          <div className="group">
+            <label
+              htmlFor="contact-section-message"
+              className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground group-focus-within:text-accent transition-colors duration-200 block mb-3"
+            >
+              Your Message
+            </label>
+            <textarea
+              id="contact-section-message"
+              name="message"
+              value={formData.message}
+              onChange={handleInputChange}
+              required
+              rows={5}
+              className="w-full px-0 py-3 bg-transparent border-0 border-b border-border focus:border-accent focus:outline-none rounded-none font-mono text-xs text-foreground placeholder:text-muted-foreground/40 resize-none transition-colors duration-300 leading-relaxed"
+              placeholder="Tell us about your project..."
+            />
+          </div>
 
-            {/* Enhanced Button */}
+          {/* Submit & status */}
+          <div className="pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="group relative w-full px-8 py-5 bg-accent text-background font-mono text-base uppercase tracking-[0.3em] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 overflow-hidden rounded-lg hover:shadow-2xl hover:shadow-accent/30"
+              className="group inline-flex items-center justify-center gap-3 border border-accent bg-transparent px-8 py-4 font-mono text-xs uppercase tracking-[0.3em] text-accent hover:bg-accent hover:text-accent-foreground transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {/* Main button content */}
-              <span className="relative z-10 flex items-center gap-3 transition-all duration-300 group-hover:text-accent group-hover:scale-105">
-                {isSubmitting ? "SENDING..." : "SEND MESSAGE"}
-                <Send className="w-5 h-5 transition-all duration-300 group-hover:rotate-45 group-hover:text-accent" />
-              </span>
-              
-              {/* White overlay that slides in on hover */}
-              <span className="absolute inset-0 bg-background transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" />
-              
-              {/* Border overlay */}
-              <span className="absolute inset-0 border-2 border-accent rounded-lg group-hover:border-background transition-colors duration-300" />
-              
-              {/* Glow effect */}
-              <span className="absolute inset-0 bg-accent/20 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              <ScrambleTextOnHover
+                text={isSubmitting ? "Sending..." : "Send Message"}
+                as="span"
+                duration={0.5}
+              />
+              <BitmapChevron className="w-4 h-4 transition-transform duration-[400ms] ease-in-out group-hover:rotate-45" />
             </button>
 
-            {/* Success message */}
-            <div className="success-message fixed md:absolute top-8 right-8 px-6 py-3 bg-green-500/90 text-white font-mono text-base rounded-xl shadow-2xl z-50 opacity-0 scale-0">
-              ✨ Message sent successfully!
-            </div>
-          </form>
-
-          {/* Quick contact links */}
-          <div className="pt-8 border-t border-muted-foreground/10">
-            <p className="font-mono text-sm uppercase tracking-[0.2em] text-muted-foreground mb-4">
-              PREFER DIRECT CONTACT?
-            </p>
-            <div className="flex flex-wrap gap-6">
-              <a
-                href="mailto:parcelup@gmail.com"
-                className="font-mono text-base text-accent hover:text-accent/70 transition-colors flex items-center gap-2"
+            {isSubmitted ? (
+              <div
+                role="status"
+                className="inline-flex items-center gap-2 border border-accent/40 bg-accent/5 px-4 py-3 font-mono text-[10px] uppercase tracking-[0.2em] text-accent"
               >
-                <Mail className="w-4 h-4" />
-                Email Directly
-              </a>
-              <a
-                href="tel:+1234567890"
-                className="font-mono text-base text-accent hover:text-accent/70 transition-colors flex items-center gap-2"
-              >
-                <Phone className="w-4 h-4" />
-                Call Now
-              </a>
-            </div>
+                <Check className="w-3.5 h-3.5 flex-shrink-0" />
+                Message sent successfully
+              </div>
+            ) : (
+              <div className="flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                <span className="h-1.5 w-1.5 bg-accent" aria-hidden="true" />
+                <span>Replies within 24 hours</span>
+              </div>
+            )}
           </div>
-        </div>
-      </div>
+        </form>
 
-      {/* Footer note */}
-      <div className="mt-16 pt-8 border-t border-muted-foreground/10">
-        <p className="font-mono text-sm uppercase tracking-[0.3em] text-muted-foreground text-center">
-          LET'S CREATE SOMETHING AMAZING • CONTACT US TODAY
-        </p>
+        {/* Signature notched corner matching ServiceCard */}
+        <div className="absolute bottom-0 right-0 w-6 h-6 overflow-hidden pointer-events-none">
+          <div className="absolute bottom-0 right-0 w-8 h-8 bg-background rotate-45 translate-x-4 translate-y-4 border-t border-l border-border/30" />
+        </div>
       </div>
     </section>
   )
