@@ -1,22 +1,25 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { IBM_Plex_Sans, IBM_Plex_Mono, Bebas_Neue } from "next/font/google"
+import { Montserrat, Bebas_Neue } from "next/font/google"
+import localFont from "next/font/local"
 import { Analytics } from "@vercel/analytics/next"
 import { SmoothScroll } from "@/components/smooth-scroll"
 import { GlobalCursor } from "@/components/global-cursor"
 import "./globals.css"
 
-const ibmPlexSans = IBM_Plex_Sans({
+const montserrat = Montserrat({
   weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
-  variable: "--font-ibm-plex-sans",
-})
-const ibmPlexMono = IBM_Plex_Mono({
-  weight: ["400", "500"],
-  subsets: ["latin"],
-  variable: "--font-ibm-plex-mono",
+  variable: "--font-montserrat",
 })
 const bebasNeue = Bebas_Neue({ weight: "400", subsets: ["latin"], variable: "--font-bebas" })
+const moonWalk = localFont({
+  src: "../public/Moon Walk Font/Moon Walk.otf",
+  weight: "400",
+  style: "normal",
+  variable: "--font-moon-walk",
+  display: "swap",
+})
 
 export const metadata: Metadata = {
   title: "SIGNAL — Experimental Creative Studio",
@@ -24,20 +27,7 @@ export const metadata: Metadata = {
     "Interface studies in controlled environments. We design systems that behave, not just screens that display.",
   generator: "v0.app",
   icons: {
-    icon: [
-      {
-        url: "/icon-light-32x32.png",
-        media: "(prefers-color-scheme: light)",
-      },
-      {
-        url: "/icon-dark-32x32.png",
-        media: "(prefers-color-scheme: dark)",
-      },
-      {
-        url: "/icon.svg",
-        type: "image/svg+xml",
-      },
-    ],
+    icon: "/parcelup.png",
     apple: "/apple-icon.png",
   },
 }
@@ -50,7 +40,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark bg-background">
       <body
-        className={`${ibmPlexSans.variable} ${bebasNeue.variable} ${ibmPlexMono.variable} font-sans antialiased overflow-x-hidden cursor-none`}
+        className={`${montserrat.variable} ${bebasNeue.variable} ${moonWalk.variable} font-sans antialiased overflow-x-hidden cursor-none`}
       >
         <div className="noise-overlay" aria-hidden="true" />
         <GlobalCursor />

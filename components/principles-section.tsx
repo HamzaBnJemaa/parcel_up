@@ -9,7 +9,7 @@ gsap.registerPlugin(ScrollTrigger)
 
 // Company logos - user will add their own logos later
 const companies = [
-  { name: "Company 1", logo: "/placeholder-logo.svg" },
+  { name: "JCI Ezzahra", logo: "/jci.png" },
   { name: "Company 2", logo: "/placeholder-logo.svg" },
   { name: "Company 3", logo: "/placeholder-logo.svg" },
   { name: "Company 4", logo: "/placeholder-logo.svg" },
@@ -72,7 +72,7 @@ export function PrinciplesSection() {
       
       // Add gap spacing (gap-16 = 4rem = 64px, gap-24 on md = 6rem = 96px)
       const gapWidth = typeof window !== "undefined" && window.innerWidth >= 768 ? 96 : 64
-      totalWidth += gapWidth * (logoCount - 1)
+      totalWidth += gapWidth * logoCount
 
       animation = gsap.to(marquee, {
         x: -totalWidth,
@@ -95,7 +95,7 @@ export function PrinciplesSection() {
       {/* Section header */}
       <div ref={headerRef} className="mb-16">
         <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">07 / Companies</span>
-        <h2 className="mt-4 font-[var(--font-bebas)] text-5xl md:text-7xl tracking-tight">COMPANIES WE'VE WORKED WITH</h2>
+        <h2 className="mt-4 font-[family-name:var(--font-moon-walk)] text-5xl md:text-7xl tracking-tight">COMPANIES WE'VE WORKED WITH</h2>
       </div>
 
       {/* Moving logos marquee */}
@@ -108,8 +108,8 @@ export function PrinciplesSection() {
           {duplicatedCompanies.map((company, index) => (
             <div
               key={`${company.name}-${index}`}
-              className="flex-shrink-0 opacity-60 hover:opacity-100 transition-opacity duration-300"
-              style={{ width: "120px", height: "60px", position: "relative" }}
+              className="flex-shrink-0 opacity-70 hover:opacity-100 transition-opacity duration-300"
+              style={{ width: "160px", height: "80px", position: "relative" }}
             >
               <Image
                 src={company.logo}

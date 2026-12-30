@@ -86,7 +86,7 @@ export function ProjectDetail({ project }: { project: Project }) {
           <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
             {project.medium}
           </span>
-          <h1 className="mt-4 font-[var(--font-bebas)] text-5xl md:text-7xl lg:text-8xl tracking-tight">
+          <h1 className="mt-4 font-[family-name:var(--font-moon-walk)] text-5xl md:text-7xl lg:text-8xl tracking-tight">
             {project.title}
           </h1>
         </div>

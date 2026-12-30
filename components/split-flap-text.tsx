@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { motion } from "framer-motion"
-import { useMemo, useState, useCallback, useEffect, useRef, createContext, useContext } from "react"
+import { useEffect, useState, useCallback, useRef, createContext, useContext, useMemo } from "react"
 import { Volume2, VolumeX } from "lucide-react"
 
 interface AudioContextType {
@@ -19,23 +19,29 @@ function useSplitFlapAudio() {
 
 export function SplitFlapAudioProvider({ children }: { children: React.ReactNode }) {
   const [isMuted, setIsMuted] = useState(true)
-  const audioContextRef = useRef<AudioContext | null>(null)
+  const audioCtxRef = useRef<AudioContext | null>(null)
 
   const getAudioContext = useCallback(() => {
     if (typeof window === "undefined") return null
-    if (!audioContextRef.current) {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext
-      if (AudioContextClass) {
-        audioContextRef.current = new AudioContextClass()
+    if (!audioCtxRef.current) {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      if (AudioCtx) {
+        audioCtxRef.current = new AudioCtx()
       }
     }
-    return audioContextRef.current
+    return audioCtxRef.current
   }, [])
 
   const triggerHaptic = useCallback(() => {
     if (isMuted) return
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-      navigator.vibrate(10)
+      try {
+        navigator.vibrate(10)
+      } catch {
+        // Vibration not supported
+      }
     }
   }, [isMuted])
 
@@ -63,7 +69,7 @@ export function SplitFlapAudioProvider({ children }: { children: React.ReactNode
 
       filter.type = "bandpass"
       filter.frequency.setValueAtTime(1200, ctx.currentTime)
-      filter.Q.setValueAtTime(0.8, ctx.currentTime)
+      filter.Q.value = 0.8
 
       lowpass.type = "lowpass"
       lowpass.frequency.value = 2500
@@ -123,19 +129,20 @@ interface SplitFlapTextProps {
   text: string
   className?: string
   speed?: number
+  emphasizedIndices?: number[]
 }
 
 const CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("")
 
-function SplitFlapTextInner({ text, className = "", speed = 50 }: SplitFlapTextProps) {
+function SplitFlapTextInner({
+  text,
+  className = "",
+  speed = 50,
+  emphasizedIndices = [],
+}: SplitFlapTextProps) {
   const chars = useMemo(() => text.split(""), [text])
-  const [animationKey, setAnimationKey] = useState(0)
   const [hasInitialized, setHasInitialized] = useState(false)
   const audio = useSplitFlapAudio()
-
-  const handleMouseEnter = useCallback(() => {
-    setAnimationKey((prev) => prev + 1)
-  }, [])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -146,9 +153,8 @@ function SplitFlapTextInner({ text, className = "", speed = 50 }: SplitFlapTextP
 
   return (
     <div
-      className={`inline-flex gap-[0.08em] items-center cursor-pointer ${className}`}
+      className={`inline-flex gap-[0.08em] items-center cursor-pointer select-none ${className}`}
       aria-label={text}
-      onMouseEnter={handleMouseEnter}
       style={{ perspective: "1000px" }}
     >
       {chars.map((char, index) => (
@@ -156,9 +162,9 @@ function SplitFlapTextInner({ text, className = "", speed = 50 }: SplitFlapTextP
           key={index}
           char={char.toUpperCase()}
           index={index}
-          animationKey={animationKey}
           skipEntrance={hasInitialized}
           speed={speed}
+          isEmphasized={emphasizedIndices.includes(index)}
           playClick={audio?.playClick}
         />
       ))}
@@ -173,66 +179,107 @@ export function SplitFlapText(props: SplitFlapTextProps) {
 interface SplitFlapCharProps {
   char: string
   index: number
-  animationKey: number
   skipEntrance: boolean
   speed: number
+  isEmphasized?: boolean
   playClick?: () => void
 }
 
-function SplitFlapChar({ char, index, animationKey, skipEntrance, speed, playClick }: SplitFlapCharProps) {
+function SplitFlapChar({
+  char,
+  index,
+  skipEntrance,
+  speed,
+  isEmphasized = false,
+  playClick,
+}: SplitFlapCharProps) {
   const displayChar = CHARSET.includes(char) ? char : " "
   const isSpace = char === " "
   const [currentChar, setCurrentChar] = useState(skipEntrance ? displayChar : " ")
+  const [prevChar, setPrevChar] = useState(skipEntrance ? displayChar : " ")
+  const [flipTick, setFlipTick] = useState(0)
+  const [hoverTrigger, setHoverTrigger] = useState(0)
   const [isSettled, setIsSettled] = useState(skipEntrance)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const currentCharRef = useRef(currentChar)
+  currentCharRef.current = currentChar
 
-  const tileDelay = 0.15 * index
+  const tileDelay = 0.09 * index
 
   const bgColor = isSettled ? "hsl(0, 0%, 0%)" : "rgba(38, 247, 253, 0.2)"
   const textColor = isSettled ? "#ffffff" : "#26f7fd"
 
+  const runFlip = useCallback(
+    (isHover: boolean) => {
+      if (intervalRef.current) clearInterval(intervalRef.current)
+      if (timeoutRef.current) clearTimeout(timeoutRef.current)
+
+      if (isSpace) {
+        setCurrentChar(" ")
+        setPrevChar(" ")
+        setIsSettled(true)
+        return
+      }
+
+      const flipSpeed = isHover ? Math.max(38, speed * 0.65) : speed
+      const baseFlips = isHover ? 5 : 7
+      const settleThreshold = isHover ? baseFlips : baseFlips + index * 2
+      const startDelay = isHover ? 0 : tileDelay * 650
+
+      setIsSettled(false)
+      let flipIndex = 0
+
+      timeoutRef.current = setTimeout(() => {
+        intervalRef.current = setInterval(() => {
+          if (flipIndex >= settleThreshold) {
+            if (intervalRef.current) clearInterval(intervalRef.current)
+            setPrevChar(currentCharRef.current)
+            setCurrentChar(displayChar)
+            setFlipTick((t) => t + 1)
+            setIsSettled(true)
+            if (playClick) playClick()
+            return
+          }
+
+          const nextChar = CHARSET[Math.floor(Math.random() * CHARSET.length)]
+          setPrevChar(currentCharRef.current)
+          setCurrentChar(nextChar)
+          setFlipTick((t) => t + 1)
+          if (flipIndex % 2 === 0 && playClick) playClick()
+          flipIndex++
+        }, flipSpeed)
+      }, startDelay)
+    },
+    [displayChar, isSpace, index, speed, tileDelay, playClick],
+  )
+
+  // Initial mount entrance animation
   useEffect(() => {
-    if (intervalRef.current) clearInterval(intervalRef.current)
-    if (timeoutRef.current) clearTimeout(timeoutRef.current)
-
-    if (isSpace) {
-      setCurrentChar(" ")
-      setIsSettled(true)
-      return
-    }
-
-    setIsSettled(false)
-    setCurrentChar(CHARSET[Math.floor(Math.random() * CHARSET.length)])
-
-    const baseFlips = 8
-    const startDelay = skipEntrance ? tileDelay * 400 : tileDelay * 800
-    let flipIndex = 0
-    let hasStartedSettling = false
-
-    timeoutRef.current = setTimeout(() => {
-      intervalRef.current = setInterval(() => {
-        const settleThreshold = baseFlips + index * 3
-
-        if (flipIndex >= settleThreshold && !hasStartedSettling) {
-          hasStartedSettling = true
-          if (intervalRef.current) clearInterval(intervalRef.current)
-          setCurrentChar(displayChar)
-          setIsSettled(true)
-          if (playClick) playClick()
-          return
-        }
-        setCurrentChar(CHARSET[Math.floor(Math.random() * CHARSET.length)])
-        if (flipIndex % 2 === 0 && playClick) playClick()
-        flipIndex++
-      }, speed)
-    }, startDelay)
-
+    runFlip(false)
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current)
       if (timeoutRef.current) clearTimeout(timeoutRef.current)
     }
-  }, [displayChar, isSpace, tileDelay, animationKey, skipEntrance, index, speed, playClick])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayChar])
+
+  // Individual tile hover flip
+  useEffect(() => {
+    if (hoverTrigger === 0) return
+    runFlip(true)
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current)
+      if (timeoutRef.current) clearTimeout(timeoutRef.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hoverTrigger])
+
+  const handleMouseEnter = () => {
+    if (isSettled) {
+      setHoverTrigger((n) => n + 1)
+    }
+  }
 
   if (isSpace) {
     return (
@@ -245,67 +292,112 @@ function SplitFlapChar({ char, index, animationKey, skipEntrance, speed, playCli
     )
   }
 
+  const flapDuration = isSettled ? 0.16 : Math.max(0.06, speed / 1000)
+  const glyphScale = isEmphasized ? 1.18 : 1
+  const glyphStyle: React.CSSProperties = {
+    color: textColor,
+    fontSize: isEmphasized ? `${glyphScale}em` : "1em",
+  }
+
   return (
     <motion.div
-      initial={skipEntrance ? false : { opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: tileDelay, duration: 0.3, ease: "easeOut" }}
+      initial={{ opacity: 0, y: 24 }}
+      animate={{
+        opacity: 1,
+        y: 0,
+        scale: isSettled && flipTick > 0 ? [1.03, 1] : 1,
+      }}
+      transition={{
+        opacity: { delay: tileDelay, duration: 0.35, ease: [0.16, 1, 0.3, 1] },
+        y: { delay: tileDelay, duration: 0.4, ease: [0.16, 1, 0.3, 1] },
+        scale: { duration: 0.22, ease: [0.16, 1, 0.3, 1] },
+      }}
+      onMouseEnter={handleMouseEnter}
       className="relative overflow-hidden flex items-center justify-center font-[family-name:var(--font-bebas)]"
       style={{
-        fontSize: "clamp(4rem, 15vw, 14rem)",
-        width: "0.65em",
-        height: "1.05em",
+        fontSize: "clamp(3.6rem, 13.5vw, 13rem)",
+        width: "0.7em",
+        height: "1.12em",
         backgroundColor: bgColor,
         transformStyle: "preserve-3d",
-        transition: "background-color 0.15s ease",
+        transition: "background-color 0.2s ease",
       }}
     >
-      <div className="absolute inset-x-0 top-1/2 h-[1px] bg-black/20 pointer-events-none z-10" />
-
+      {/* Static upper half — incoming character */}
       <div className="absolute inset-x-0 top-0 bottom-1/2 flex items-end justify-center overflow-hidden">
         <span
-          className="block translate-y-[0.52em] leading-none transition-colors duration-150"
-          style={{ color: textColor }}
+          className="block translate-y-[0.5em] leading-none transition-colors duration-150"
+          style={glyphStyle}
         >
           {currentChar}
         </span>
       </div>
 
+      {/* Static lower half — outgoing character while falling flap reveals incoming */}
       <div className="absolute inset-x-0 top-1/2 bottom-0 flex items-start justify-center overflow-hidden">
         <span
-          className="-translate-y-[0.52em] leading-none transition-colors duration-150"
-          style={{ color: textColor }}
+          className="block -translate-y-[0.5em] leading-none transition-colors duration-150"
+          style={glyphStyle}
         >
-          {currentChar}
+          {isSettled ? currentChar : prevChar}
         </span>
       </div>
 
+      {/* Falling upper flap (previous character folds down) */}
       <motion.div
-        key={`${animationKey}-${isSettled}`}
-        initial={{ rotateX: -90 }}
-        animate={{ rotateX: 0 }}
+        key={`top-${flipTick}`}
+        initial={{ rotateX: 0 }}
+        animate={{ rotateX: -90 }}
         transition={{
-          delay: skipEntrance ? tileDelay * 0.5 : tileDelay + 0.15,
-          duration: 0.25,
-          ease: [0.22, 0.61, 0.36, 1],
+          duration: flapDuration * 0.55,
+          ease: [0.55, 0.055, 0.675, 0.19],
         }}
-        className="absolute inset-x-0 top-0 bottom-1/2 origin-bottom overflow-hidden"
+        className="absolute inset-x-0 top-0 bottom-1/2 origin-bottom overflow-hidden z-[4]"
         style={{
           backgroundColor: bgColor,
           transformStyle: "preserve-3d",
           backfaceVisibility: "hidden",
-          transition: "background-color 0.15s ease",
         }}
       >
         <div className="flex h-full items-end justify-center">
           <span
-            className="translate-y-[0.52em] leading-none transition-colors duration-150"
-            style={{ color: textColor }}
+            className="block translate-y-[0.5em] leading-none"
+            style={{ color: textColor, fontSize: glyphStyle.fontSize }}
+          >
+            {prevChar}
+          </span>
+        </div>
+      </motion.div>
+
+      {/* Unfolding lower flap (incoming character swings down) */}
+      <motion.div
+        key={`bottom-${flipTick}`}
+        initial={{ rotateX: 90 }}
+        animate={{ rotateX: 0 }}
+        transition={{
+          delay: flapDuration * 0.45,
+          duration: flapDuration * 0.65,
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        className="absolute inset-x-0 top-1/2 bottom-0 origin-top overflow-hidden z-[5]"
+        style={{
+          backgroundColor: bgColor,
+          transformStyle: "preserve-3d",
+          backfaceVisibility: "hidden",
+        }}
+      >
+        <div className="flex h-full items-start justify-center">
+          <span
+            className="block -translate-y-[0.5em] leading-none"
+            style={{ color: textColor, fontSize: glyphStyle.fontSize }}
           >
             {currentChar}
           </span>
         </div>
       </motion.div>
+
+      {/* Subtle original center seam */}
+      <div className="absolute inset-x-0 top-1/2 h-[1px] bg-black/25 pointer-events-none z-10" />
     </motion.div>
   )
 }

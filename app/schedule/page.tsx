@@ -173,7 +173,7 @@ export default function SchedulePage() {
         {/* Section header */}
         <div ref={headerRef} className="mb-24">
           <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">06 / Schedule</span>
-          <h2 className="mt-4 font-[var(--font-bebas)] text-5xl md:text-7xl tracking-tight">BOOK AN APPOINTMENT</h2>
+          <h2 className="mt-4 font-[family-name:var(--font-moon-walk)] text-5xl md:text-7xl tracking-tight">BOOK AN APPOINTMENT</h2>
         </div>
 
         {/* Booking form */}
