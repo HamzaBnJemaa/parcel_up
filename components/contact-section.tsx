@@ -99,7 +99,7 @@ export function ContactSection() {
           <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
             05 / Contact
           </span>
-          <h2 className="mt-4 font-[var(--font-bebas)] text-5xl md:text-7xl tracking-tight">
+          <h2 className="mt-4 font-[family-name:var(--font-moon-walk)] text-5xl md:text-7xl tracking-tight">
             GET IN TOUCH
           </h2>
         </div>

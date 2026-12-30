@@ -6,6 +6,7 @@ import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { Mail, Phone, MapPin, Instagram } from "lucide-react"
 import { BitmapChevron } from "@/components/bitmap-chevron"
+import { ParcelUpWordmark } from "@/components/parcelup-wordmark"
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -115,12 +116,13 @@ export function ColophonSection() {
           <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
             08 / Colophon
           </span>
-          <h2 className="mt-4 font-[var(--font-bebas)] text-5xl md:text-7xl tracking-tight">
+          <h2 className="mt-4 font-[family-name:var(--font-moon-walk)] text-5xl md:text-7xl tracking-tight">
             CREDITS
           </h2>
         </div>
         <p className="max-w-xs font-mono text-xs text-muted-foreground md:text-right leading-relaxed">
-          ParcelUp — Digital studio crafting modern web, 3D, AI, and interface experiences.
+          <ParcelUpWordmark /> — Digital studio crafting modern web, 3D, AI, and interface
+          experiences.
         </p>
       </div>
 
@@ -233,7 +235,9 @@ export function ColophonSection() {
             Studio
           </h4>
           <ul className="space-y-2">
-            <li className="font-mono text-xs text-foreground/80">ParcelUp</li>
+            <li className="font-mono text-xs text-foreground/80">
+              <ParcelUpWordmark />
+            </li>
             <li className="font-mono text-xs text-foreground/80">Remote &amp; Worldwide</li>
           </ul>
         </div>
@@ -256,9 +260,9 @@ export function ColophonSection() {
             Typography
           </h4>
           <ul className="space-y-2">
+            <li className="font-mono text-xs text-foreground/80">Moon Walk</li>
             <li className="font-mono text-xs text-foreground/80">Bebas Neue</li>
-            <li className="font-mono text-xs text-foreground/80">IBM Plex Sans</li>
-            <li className="font-mono text-xs text-foreground/80">IBM Plex Mono</li>
+            <li className="font-mono text-xs text-foreground/80">Montserrat</li>
           </ul>
         </div>
 
@@ -310,7 +314,7 @@ export function ColophonSection() {
         className="mt-20 pt-8 border-t border-border/20 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
       >
         <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">
-          © 2026 ParcelUp. All rights reserved.
+          © 2026 <ParcelUpWordmark />. All rights reserved.
         </p>
         <p className="font-mono text-[10px] text-muted-foreground">
           Designed with intention. Built with precision.
